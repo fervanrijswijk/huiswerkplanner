@@ -1,0 +1,444 @@
+<title>Huiswerkplanner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap">
+<style>
+/* Concept: kind-vriendelijke weekplanner. Beige ondergrond, witte kaarten, zwarte tekst, paarse acties en voortgang. Vakken herken je aan een icoon, niet aan kleur. */
+:root {
+  --beige: #EFE6D6;
+  --beige-deep: #E2D5BD;
+  --white: #FFFFFF;
+  --ink: #1C1A1F;
+  --ink-soft: #5C5663;
+  --purple: #BCA7E6;
+  --purple-deep: #A28BD3;
+  --purple-soft: #EDE5F8;
+  --purple-text: #5B4590;
+  --font: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  background: var(--beige);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.4;
+  padding-block: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.app { max-width: 920px; margin: 0 auto; padding-bottom: 110px; }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; }
+.hello { font-size: 28px; font-weight: 900; letter-spacing: -0.01em; }
+.hello small { display: block; font-size: 15px; font-weight: 700; color: var(--ink-soft); letter-spacing: 0; }
+.role { display: inline-flex; background: var(--beige-deep); border-radius: 999px; padding: 4px; }
+.role button { padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 15px; min-height: 44px; }
+.role button[aria-pressed="true"] { background: var(--purple); color: var(--ink); }
+
+/* week nav */
+.weeknav { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 12px; gap: 8px; }
+.weeknav h2 { margin: 0; font-size: 21px; font-weight: 900; text-align: center; flex: 1; }
+.round { width: 52px; height: 52px; border-radius: 50%; background: var(--white); font-size: 24px; font-weight: 900; box-shadow: 0 2px 0 var(--beige-deep); }
+
+/* banners */
+.banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-radius: 20px; margin: 12px 0; font-weight: 800; }
+.banner.warn { background: var(--purple-soft); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.banner.open { background: var(--purple-soft); color: var(--purple-text); }
+.btn { min-height: 52px; padding: 0 22px; border-radius: 16px; background: var(--purple); color: var(--ink); font-weight: 900; font-size: 17px; box-shadow: 0 3px 0 var(--purple-deep); }
+.btn.ghost { background: var(--white); color: var(--ink); box-shadow: 0 3px 0 var(--beige-deep); }
+.btn.dark { background: var(--ink); box-shadow: 0 3px 0 #000; }
+.btn.small { min-height: 44px; padding: 0 16px; font-size: 15px; }
+.banner .btn { background: var(--white); color: var(--ink); box-shadow: none; }
+
+/* day cards */
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.day { background: var(--white); border-radius: 24px; padding: 16px; text-align: left; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-shadow: 0 3px 0 var(--beige-deep); width: 100%; }
+.day.today { outline: 3px solid var(--purple-deep); }
+.day.free { background: transparent; box-shadow: none; border: 2px dashed var(--beige-deep); }
+.day-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.day-name { font-weight: 900; font-size: 20px; }
+.day-name span { font-weight: 700; color: var(--ink-soft); font-size: 16px; margin-left: 4px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 900; background: var(--purple); color: var(--ink); white-space: nowrap; }
+.pill.soft { background: var(--purple-soft); color: var(--purple-text); }
+.pill.dark { background: var(--ink); color: var(--white); }
+.pill.line { background: var(--beige); color: var(--ink); }
+.time { font-weight: 700; color: var(--ink-soft); font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--beige); border-radius: 14px; padding: 6px 10px; font-weight: 800; font-size: 15px; }
+.chip i { font-style: normal; font-size: 20px; line-height: 1; }
+.flag { font-size: 14px; font-weight: 800; color: var(--purple-text); display: flex; gap: 6px; align-items: center; }
+.muted { color: var(--ink-soft); font-weight: 700; }
+
+/* progress */
+.bar { height: 16px; border-radius: 999px; background: var(--beige); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--purple); border-radius: 999px; min-width: 0; transition: width .4s; }
+.bar.thin { height: 10px; }
+.bar.over { box-shadow: inset 0 0 0 2px var(--ink); background: var(--white); }
+.seg { display: flex; gap: 6px; }
+.seg-i { min-width: 52px; }
+.seg-l { font-size: 12px; font-weight: 800; color: var(--ink-soft); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg-l.over { color: var(--ink); }
+.item-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill.todo { background: var(--white); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.card { background: var(--white); border-radius: 24px; padding: 18px; box-shadow: 0 3px 0 var(--beige-deep); }
+.stack { display: grid; gap: 12px; }
+.subj-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.subj-ico { width: 52px; height: 52px; border-radius: 16px; background: var(--purple-soft); display: grid; place-items: center; font-size: 28px; flex: none; }
+.subj-name { font-weight: 900; font-size: 20px; flex: 1; min-width: 0; }
+.subj-count { font-weight: 900; font-size: 18px; white-space: nowrap; }
+.item { border-top: 2px solid var(--beige); padding-top: 12px; margin-top: 12px; display: grid; gap: 6px; }
+.item-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.item-title { font-weight: 800; }
+.item-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; font-weight: 800; color: var(--ink-soft); }
+
+h3.sec { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin: 26px 0 10px; font-weight: 900; }
+
+/* day detail */
+.back { min-height: 48px; padding: 0 16px 0 10px; border-radius: 999px; background: var(--white); font-weight: 900; margin: 18px 0 10px; display: inline-flex; align-items: center; gap: 6px; }
+.detail-title { font-size: 30px; font-weight: 900; margin: 6px 0 14px; }
+.block { background: var(--white); border-radius: 24px; padding: 16px; box-shadow: 0 3px 0 var(--beige-deep); display: grid; gap: 12px; }
+.block.cancelled { background: transparent; box-shadow: none; border: 2px dashed var(--beige-deep); }
+.block-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.block-time { font-weight: 900; font-size: 20px; }
+.task { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--beige); border-radius: 18px; }
+.task .subj-ico { width: 46px; height: 46px; font-size: 24px; background: var(--white); }
+.task-body { flex: 1; min-width: 0; }
+.task-title { font-weight: 900; }
+.task-sub { font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+.task-n { font-weight: 900; font-size: 22px; text-align: right; line-height: 1; }
+.task-n small { display: block; font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+
+/* tab bar */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--white); border-top: 2px solid var(--beige-deep); display: flex; justify-content: center; gap: 8px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); z-index: 5; }
+.tabs button { flex: 1; max-width: 220px; min-height: 56px; border-radius: 18px; color: var(--ink-soft); font-weight: 900; display: grid; place-items: center; font-size: 15px; }
+.tabs button[aria-current="page"] { background: var(--purple); color: var(--ink); }
+
+/* sheet */
+.scrim { position: fixed; inset: 0; background: rgba(28,26,31,.55); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--beige); width: 100%; max-width: 620px; max-height: 92%; overflow: auto; border-radius: 28px 28px 0 0; padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; }
+.sheet h2 { margin: 0; font-size: 26px; font-weight: 900; }
+.step { display: flex; align-items: center; gap: 6px; }
+.step button { width: 48px; height: 48px; border-radius: 14px; background: var(--white); font-size: 26px; font-weight: 900; box-shadow: 0 2px 0 var(--beige-deep); }
+.step output { min-width: 34px; text-align: center; font-weight: 900; font-size: 24px; }
+.sheet-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.sheet-actions .btn { flex: 1; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--white); padding: 12px 20px; border-radius: 999px; font-weight: 800; z-index: 20; max-width: 90%; text-align: center; }
+
+/* parent */
+.kids { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+.kid { padding: 10px 18px; min-height: 48px; border-radius: 999px; background: var(--white); font-weight: 900; box-shadow: 0 2px 0 var(--beige-deep); }
+.kid[aria-pressed="true"] { background: var(--purple); color: var(--ink); box-shadow: 0 2px 0 var(--purple-deep); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 2px solid var(--beige); }
+.row:first-child { border-top: 0; }
+.row b { font-weight: 900; }
+.note { font-size: 14px; font-weight: 700; color: var(--ink-soft); margin: 14px 0 0; }
+@media (prefers-reduced-motion: reduce) { .bar > span { transition: none; } }
+</style>
+
+<div class="app" id="app"></div>
+<nav class="tabs" id="tabs" aria-label="Hoofdmenu"></nav>
+<div id="layer"></div>
+
+<script>
+/* ---------- datum-hulpjes ---------- */
+const TODAY = '2026-11-17';
+const D = s => new Date(s + 'T00:00:00Z');
+const fmt = d => d.toISOString().slice(0, 10);
+const add = (s, n) => fmt(new Date(D(s).getTime() + n * 864e5));
+const dow = s => (D(s).getUTCDay() + 6) % 7;
+const weekStart = s => add(s, -dow(s));
+const DAG = ['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag','Zondag'];
+const DAG_KORT = ['Ma','Di','Wo','Do','Vr','Za','Zo'];
+const MAAND = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const dnum = s => D(s).getUTCDate();
+const mnd = s => MAAND[D(s).getUTCMonth()];
+const lang = s => `${DAG[dow(s)].toLowerCase()} ${dnum(s)} ${mnd(s)}`;
+const addMin = (t, m) => { const [h, mi] = t.split(':').map(Number); const x = h * 60 + mi + m; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+
+/* ---------- voorbeelddata (Sam, groep 6) ---------- */
+const VAKKEN = {
+  rekenen: { naam: 'Rekenen', icoon: '🔢' },
+  taal: { naam: 'Taal', icoon: '✏️' },
+  spelling: { naam: 'Spelling', icoon: '🔤' },
+  aardrijkskunde: { naam: 'Aardrijkskunde', icoon: '🌍' },
+  lezen: { naam: 'Lezen', icoon: '📖' },
+};
+const ROOSTER = [
+  { dow: 0, start: '16:00', min: 45 },
+  { dow: 1, start: '16:00', min: 45 },
+  { dow: 3, start: '16:00', min: 60 },
+  { dow: 5, start: '10:00', min: 60 },
+];
+const state = {
+  view: 'week', role: 'kind', day: null, sheet: null, anchor: TODAY,
+  closedThrough: '2026-11-16',
+  cancelled: {},
+  history: { '2026-11-16': [{ vak: 'rekenen', titel: 'Blok 4 les 3 t/m 5', gepland: 3, gedaan: 3, eenheid: 'opdrachten' }, { vak: 'taal', titel: 'Werkboek bladzijde 22-31', gepland: 2, gedaan: 2, eenheid: 'pagina\'s' }] },
+  items: [
+    { id: 1, vak: 'rekenen', type: 'maken', titel: 'Blok 4 les 3 t/m 5', deadline: '2026-11-20', totaal: 18, gedaan: 4, eenheid: 'opdrachten' },
+    { id: 2, vak: 'rekenen', type: 'leren', titel: 'Tafels van 7 en 8', deadline: '2026-11-27', totaal: 20, gedaan: 5, eenheid: 'sommen', perWeek: 2 },
+    { id: 3, vak: 'taal', type: 'maken', titel: 'Werkboek bladzijde 22-31', deadline: '2026-11-24', totaal: 10, gedaan: 2, eenheid: 'pagina\'s' },
+    { id: 4, vak: 'spelling', type: 'leren', titel: 'Toets woorden week 12', deadline: '2026-11-26', totaal: 30, gedaan: 0, eenheid: 'woordjes', perWeek: 2 },
+    { id: 5, vak: 'aardrijkskunde', type: 'leren', titel: 'Toets Europa', deadline: '2026-12-03', totaal: 12, gedaan: 0, eenheid: 'bladzijden', perWeek: 2 },
+    { id: 6, vak: 'lezen', type: 'maken', titel: 'Leesboek hoofdstuk 5 t/m 7', deadline: '2026-11-21', totaal: 3, gedaan: 1, eenheid: 'hoofdstukken' },
+    { id: 7, vak: 'spelling', type: 'maken', titel: 'Werkblad bijzondere woorden', deadline: '2026-11-16', totaal: 6, gedaan: 2, eenheid: 'opgaven' },
+  ],
+};
+/* achterstand: maken-items na de deadline blijven open; leren verdwijnt na de toets; vervallen items zijn weg */
+const isOver = i => i.type === 'maken' && i.deadline < TODAY && i.totaal - i.gedaan > 0;
+const visible = i => !i.vervallen && (i.type === 'maken' ? (i.deadline >= TODAY || i.totaal - i.gedaan > 0) : i.deadline >= TODAY);
+
+/* ---------- planner v1 ---------- */
+function allBlocks(from, to) {
+  const out = [];
+  for (let d = from; d <= to; d = add(d, 1)) {
+    ROOSTER.filter(r => r.dow === dow(d)).forEach(r => {
+      const key = d + 'T' + r.start;
+      out.push({ key, date: d, start: r.start, end: addMin(r.start, r.min), min: r.min, cancelled: !!state.cancelled[key] });
+    });
+  }
+  return out;
+}
+function plan() {
+  const from = add(state.closedThrough, 1);
+  const blocks = allBlocks(from, '2026-12-31').filter(b => !b.cancelled);
+  const result = {}; // key -> [{item, n, herhalen}]
+  const warnings = [];
+  const open = state.items.filter(i => visible(i) && i.totaal - i.gedaan > 0).sort((a, b) => a.deadline.localeCompare(b.deadline));
+  open.forEach(item => {
+    let rem = item.totaal - item.gedaan;
+    const over = isOver(item); // inhaaldeadline: de tweede komende blok
+    let ok = over ? blocks.slice(0, 2) : blocks.filter(b => item.type === 'maken' ? b.date <= item.deadline : b.date < item.deadline);
+    if (item.type === 'leren' && ok.length) {
+      const perWeek = {};
+      ok.forEach(b => (perWeek[weekStart(b.date)] ||= []).push(b));
+      const kies = new Set();
+      Object.values(perWeek).forEach(list => {
+        const n = item.perWeek || 2;
+        if (n >= list.length) list.forEach(b => kies.add(b.key));
+        else if (n === 1) kies.add(list[list.length - 1].key);
+        else for (let k = 0; k < n; k++) kies.add(list[Math.round(k * (list.length - 1) / (n - 1))].key);
+      });
+      kies.add(ok[ok.length - 1].key);
+      ok = ok.filter(b => kies.has(b.key));
+    }
+    if (!ok.length) { warnings.push(item); return; }
+    let left = ok.reduce((s, b) => s + b.min, 0);
+    ok.forEach((b, idx) => {
+      const n = idx === ok.length - 1 ? rem : Math.round(rem * b.min / left);
+      left -= b.min; rem -= n;
+      if (n > 0) (result[b.key] ||= []).push({ item, n, inhalen: over, herhalen: item.type === 'leren' && idx === ok.length - 1 });
+    });
+  });
+  return { result, warnings };
+}
+
+/* ---------- uitvoer-hulpjes ---------- */
+const bar = (d, t, thin) => `<div class="bar ${thin ? 'thin' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="${t}" aria-valuenow="${d}"><span style="width:${t ? Math.round(d / t * 100) : 0}%"></span></div>`;
+const tag = t => `<span class="pill ${t === 'leren' ? 'soft' : 'line'}">${t === 'leren' ? 'Leren' : 'Maken'}</span>`;
+const unit = n => n;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function dayInfo(date, P) {
+  const closed = date <= state.closedThrough;
+  const blocks = allBlocks(date, date);
+  const tasks = []; // alleen voor niet-afgesloten
+  blocks.forEach(b => (P.result[b.key] || []).forEach(t => tasks.push({ b, ...t })));
+  return { closed, blocks, tasks, hist: state.history[date] || null };
+}
+function bySubject(tasks) {
+  const m = {};
+  tasks.forEach(t => { const k = t.item.vak; m[k] = (m[k] || 0) + t.n; });
+  return Object.entries(m);
+}
+
+/* ---------- views ---------- */
+function viewWeek() {
+  const P = plan();
+  const ws = weekStart(state.anchor);
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => add(ws, i));
+  const yday = openUnclosedDay(P);
+  const dl = state.items.filter(i => i.deadline >= TODAY);
+  const warn = P.warnings.map(w => `<div class="banner warn"><span>${VAKKEN[w.vak].icoon} ${esc(w.titel)}: geen tijdsblok meer vóór ${lang(w.deadline)}. Vraag je ouder om een extra blok.</span></div>`).join('');
+  const banner = yday ? `<div class="banner open"><span>Je hebt ${lang(yday)} nog niet afgesloten.</span><button class="btn small" data-act="sluit" data-date="${yday}">Nu afsluiten</button></div>` : '';
+  const cards = days.map(d => {
+    const info = dayInfo(d, P);
+    const isToday = d === TODAY;
+    const flags = dl.filter(i => i.deadline === d).map(i => `<div class="flag">⚑ Deadline ${VAKKEN[i.vak].naam}${i.type === 'leren' ? ' (toets)' : ''}</div>`).join('');
+    let inner;
+    if (info.closed) {
+      const h = info.hist;
+      inner = h ? `<div class="chips">${h.map(x => `<span class="chip"><i>${VAKKEN[x.vak].icoon}</i>${x.gedaan}/${x.gepland}</span>`).join('')}</div>` : `<span class="muted">Vrij</span>`;
+    } else if (!info.blocks.length) {
+      inner = `<span class="muted">Geen huiswerktijd</span>`;
+    } else {
+      const live = info.blocks.filter(b => !b.cancelled);
+      const times = info.blocks.map(b => `<div class="time">${b.start}–${b.end}${b.cancelled ? ' · geannuleerd' : ''}</div>`).join('');
+      const chips = bySubject(info.tasks);
+      inner = times + (live.length ? `<div class="chips">${chips.length ? chips.map(([k, n]) => `<span class="chip"><i>${VAKKEN[k].icoon}</i>${n}</span>`).join('') : '<span class="muted">Niets gepland</span>'}</div>` : '');
+    }
+    const free = !info.blocks.length && !flags;
+    return `<button class="day ${isToday ? 'today' : ''} ${free ? 'free' : ''}" data-act="dag" data-date="${d}" aria-label="${lang(d)}">
+      <div class="day-head"><div class="day-name">${DAG_KORT[dow(d)]}<span>${dnum(d)} ${mnd(d)}</span></div>${isToday ? '<span class="pill">Vandaag</span>' : (d < TODAY && !info.closed && info.blocks.some(b => !b.cancelled) ? '<span class="pill todo">Nog invullen</span>' : '')}</div>
+      ${inner}${flags}</button>`;
+  }).join('');
+  const we = `${dnum(days[0])} ${mnd(days[0])} – ${dnum(days[6])} ${mnd(days[6])}`;
+  return `${warn}${banner}
+    <div class="weeknav"><button class="round" data-act="week" data-n="-7" aria-label="Vorige week">‹</button><h2>${ws === weekStart(TODAY) ? 'Deze week' : 'Week van'} · ${we}</h2><button class="round" data-act="week" data-n="7" aria-label="Volgende week">›</button></div>
+    <div class="days">${cards}</div>`;
+}
+
+function openUnclosedDay() {
+  for (let d = add(state.closedThrough, 1); d < TODAY; d = add(d, 1)) {
+    if (allBlocks(d, d).some(b => !b.cancelled)) return d;
+  }
+  return null;
+}
+
+function viewDay() {
+  const date = state.day;
+  const P = plan();
+  const info = dayInfo(date, P);
+  const isToday = date === TODAY;
+  const flags = state.items.filter(i => i.deadline === date).map(i => `<div class="banner open"><span>⚑ Deadline: ${VAKKEN[i.vak].icoon} ${esc(i.titel)}${i.type === 'leren' ? ' (toets)' : ''}</span></div>`).join('');
+  let body = '';
+  if (info.closed) {
+    body = info.hist ? `<div class="block"><div class="block-head"><span class="block-time">Wat je deed</span></div>${info.hist.map(x => `<div class="task"><div class="subj-ico">${VAKKEN[x.vak].icoon}</div><div class="task-body"><div class="task-title">${VAKKEN[x.vak].naam}</div><div class="task-sub">${esc(x.titel)}</div></div><div class="task-n">${x.gedaan}/${x.gepland}<small>gedaan</small></div></div>`).join('')}</div>` : '<div class="card muted">Geen huiswerktijd.</div>';
+  } else if (!info.blocks.length) {
+    body = '<div class="card muted">Geen huiswerktijd op deze dag.</div>';
+  } else {
+    body = info.blocks.map(b => {
+      const tasks = info.tasks.filter(t => t.b.key === b.key);
+      return `<div class="block ${b.cancelled ? 'cancelled' : ''}">
+        <div class="block-head"><span class="block-time">${b.start}–${b.end} <span class="muted">· ${b.min} min</span></span>
+        <button class="btn ghost small" data-act="annuleer" data-key="${b.key}">${b.cancelled ? 'Blok herstellen' : 'Blok annuleren'}</button></div>
+        ${b.cancelled ? '<div class="muted">Dit blok vervalt. De planning is herberekend.</div>' : tasks.length ? tasks.map(t => `<div class="task"><div class="subj-ico">${VAKKEN[t.item.vak].icoon}</div><div class="task-body"><div class="task-title">${VAKKEN[t.item.vak].naam}${t.herhalen ? ' · herhalen' : ''}${t.inhalen ? ' · inhalen' : ''}</div><div class="task-sub">${esc(t.item.titel)} · ${tag(t.item.type).replace(/<[^>]+>/g, '')} · deadline ${DAG_KORT[dow(t.item.deadline)].toLowerCase()} ${dnum(t.item.deadline)} ${mnd(t.item.deadline)}</div></div><div class="task-n">${t.n}<small>${t.item.eenheid}</small></div></div>`).join('') : '<div class="muted">Niets gepland. Lekker vrij.</div>'}
+      </div>`;
+    }).join('');
+    const needsFill = date < TODAY && info.blocks.some(b => !b.cancelled);
+    if ((isToday || needsFill) && info.tasks.length) body += `<button class="btn" style="min-height:60px;font-size:19px" data-act="sluit" data-date="${date}">${isToday ? 'Klaar voor vandaag' : 'Nu invullen'}</button>`;
+  }
+  return `<button class="back" data-act="terug">‹ Terug naar de week</button>
+    <div class="detail-title">${lang(date).replace(/^./, c => c.toUpperCase())}${isToday ? ' <span class="pill" style="vertical-align:middle">Vandaag</span>' : ''}</div>
+    <div class="stack">${flags}${body}</div>`;
+}
+
+function subjectGroups() {
+  const g = {};
+  state.items.filter(visible).forEach(i => (g[i.vak] ||= []).push(i));
+  return g;
+}
+const shortDl = s => `${DAG_KORT[dow(s)].toLowerCase()} ${dnum(s)} ${mnd(s)}`;
+function segBar(items) {
+  const many = items.length > 4;
+  return `<div class="seg" role="group" aria-label="Voortgang per deadline">${items.map(i => `<div class="seg-i" style="flex:${i.totaal} 1 0">
+    <div class="bar ${isOver(i) ? 'over' : ''}" role="progressbar" aria-label="${esc(i.titel)}" aria-valuemin="0" aria-valuemax="${i.totaal}" aria-valuenow="${i.gedaan}"><span style="width:${Math.round(i.gedaan / i.totaal * 100)}%"></span></div>
+    <div class="seg-l ${isOver(i) ? 'over' : ''}">${many ? '' : (isOver(i) ? 'Nog te doen' : shortDl(i.deadline))}</div></div>`).join('')}</div>`;
+}
+function subjectCards() {
+  const g = subjectGroups();
+  return Object.entries(g).map(([k, items]) => {
+    items.sort((a, b) => a.deadline.localeCompare(b.deadline));
+    const d = items.reduce((s, i) => s + i.gedaan, 0), t = items.reduce((s, i) => s + i.totaal, 0);
+    const rows = items.map(i => `<div class="item"><div class="item-top"><span class="item-title">${esc(i.titel)}</span><span class="item-meta">${isOver(i) ? '<span class="pill todo">Nog te doen</span>' : tag(i.type)} <span>${i.gedaan} van ${i.totaal} ${i.eenheid}</span></span></div>${bar(i.gedaan, i.totaal, true)}<div class="item-meta">${isOver(i) ? 'Oorspronkelijke deadline' : 'Deadline'} ${lang(i.deadline)}${i.type === 'leren' ? ` · ${i.perWeek}× per week oefenen` : ''}</div>${isOver(i) ? `<div class="item-actions"><button class="btn ghost small" data-act="verleng" data-id="${i.id}">Nieuwe deadline</button><button class="btn ghost small" data-act="vervalt" data-id="${i.id}">Niet meer nodig</button></div>` : ''}</div>`).join('');
+    return `<div class="card"><div class="subj-head"><div class="subj-ico">${VAKKEN[k].icoon}</div><div class="subj-name">${VAKKEN[k].naam}</div><div class="subj-count">${d}/${t}</div></div>${segBar(items)}${rows}</div>`;
+  }).join('');
+}
+function viewSubjects() {
+  return `<h3 class="sec">Mijn vakken</h3><div class="stack">${subjectCards()}</div>
+    <p class="note">Maakwerk blijft hier staan tot het af is of de deadline voorbij is. Leren verdwijnt na de toets.</p>`;
+}
+
+function viewSettings() {
+  const canc = Object.keys(state.cancelled).filter(k => state.cancelled[k]).sort();
+  const vakken = Object.values(VAKKEN).map(v => `<div class="row"><span><span style="font-size:24px">${v.icoon}</span> <b>${v.naam}</b></span><button class="btn ghost small" data-act="demo">Bewerken</button></div>`).join('');
+  const rooster = ROOSTER.map(r => `<div class="row"><b>${DAG[r.dow]}</b><span>${r.start}–${addMin(r.start, r.min)} · ${r.min} min · elke week</span></div>`).join('');
+  return `<h3 class="sec">Instellingen</h3>
+    <div class="two"><div class="stack">
+      <div class="card"><b style="font-size:19px">Mijn vakken</b><div style="margin-top:6px">${vakken}</div><div style="margin-top:12px"><button class="btn small" data-act="demo">+ Vak toevoegen</button></div></div>
+    </div><div class="stack">
+      <div class="card"><b style="font-size:19px">Weekrooster</b><div style="margin-top:6px">${rooster}</div><div class="item-actions" style="margin-top:12px"><button class="btn ghost small" data-act="demo">Rooster aanpassen</button><button class="btn ghost small" data-act="demo">+ Extra blok</button></div></div>
+      <div class="card"><b style="font-size:19px">Geannuleerde blokken</b><div style="margin-top:6px">${canc.length ? canc.map(k => `<div class="row"><span>${lang(k.slice(0, 10))} ${k.slice(11)}</span><button class="btn ghost small" data-act="annuleer" data-key="${k}">Herstellen</button></div>`).join('') : '<div class="muted" style="padding-top:6px">Geen. Annuleer een blok in de dagweergave.</div>'}</div></div>
+    </div></div>
+    <h3 class="sec">Gegevens</h3>
+<div class="card"><b style="font-size:19px">Back-up</b><p class="muted" style="margin:6px 0 12px">Je gegevens staan alleen op dit toestel. Maak af en toe een back-up.</p><div class="item-actions"><button class="btn small" data-act="demo">Back-up maken</button><button class="btn ghost small" data-act="demo">Back-up terugzetten</button></div></div>
+`;
+}
+
+/* ---------- sheet: dag afsluiten ---------- */
+function sheetClose(date) {
+  const P = plan();
+  const info = dayInfo(date, P);
+  state.sheet = { date, vals: info.tasks.map(t => ({ id: t.item.id, gepland: t.n, v: t.n, max: t.item.totaal - t.item.gedaan })) };
+  state.sheetTasks = info.tasks;
+}
+function renderSheet() {
+  if (!state.sheet) return '';
+  const s = state.sheet, tasks = state.sheetTasks;
+  return `<div class="scrim" data-act="sluitsheet"><div class="sheet" role="dialog" aria-modal="true" aria-label="Dag afsluiten">
+    <h2>Hoe ging het op ${lang(s.date)}?</h2>
+    <div class="muted">Vul in hoeveel je hebt gedaan. 0 mag ook.</div>
+    ${tasks.map((t, i) => `<div class="task"><div class="subj-ico">${VAKKEN[t.item.vak].icoon}</div><div class="task-body"><div class="task-title">${VAKKEN[t.item.vak].naam}</div><div class="task-sub">gepland: ${t.n} ${t.item.eenheid}</div></div><div class="step"><button data-act="min" data-i="${i}" aria-label="Minder">−</button><output>${s.vals[i].v}</output><button data-act="plus" data-i="${i}" aria-label="Meer">+</button></div></div>`).join('')}
+    <div class="sheet-actions"><button class="btn ghost" data-act="niks">Niks gedaan</button><button class="btn" data-act="bevestig">Dag afsluiten</button></div>
+    <button class="btn ghost small" data-act="sluitsheet" data-self="1">Annuleren</button>
+  </div></div>`;
+}
+
+/* ---------- render ---------- */
+function render() {
+  const app = document.getElementById('app');
+  let main;
+  if (state.day) main = viewDay();
+  else if (state.view === 'vakken') main = viewSubjects();
+  else if (state.view === 'instellingen') main = viewSettings();
+  else main = viewWeek();
+  app.innerHTML = `<header class="top"><div class="hello"><small>Dinsdag 17 november</small>Hoi Sam!</div></header>${main}`;
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = `<button data-act="tab" data-v="week" ${state.view === 'week' && !state.day ? 'aria-current="page"' : ''}>Mijn week</button><button data-act="tab" data-v="vakken" ${state.view === 'vakken' && !state.day ? 'aria-current="page"' : ''}>Mijn vakken</button><button data-act="tab" data-v="instellingen" ${state.view === 'instellingen' && !state.day ? 'aria-current="page"' : ''}>Instellingen</button>`;
+  document.getElementById('layer').innerHTML = renderSheet();
+}
+let toastT;
+function toast(msg) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; el.setAttribute('role', 'status');
+  document.body.appendChild(el); clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 2600);
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act;
+  if (a === 'sluitsheet') { if (e.target !== t && !t.dataset.self) return; state.sheet = null; }
+  else if (a === 'rol') { state.role = t.dataset.r; state.day = null; }
+  else if (a === 'tab') { state.view = t.dataset.v; state.day = null; }
+  else if (a === 'week') state.anchor = add(state.anchor, Number(t.dataset.n));
+  else if (a === 'dag') state.day = t.dataset.date;
+  else if (a === 'terug') state.day = null;
+  else if (a === 'sluit') sheetClose(t.dataset.date);
+  else if (a === 'min' || a === 'plus') { const v = state.sheet.vals[Number(t.dataset.i)]; v.v = Math.max(0, Math.min(v.max, v.v + (a === 'plus' ? 1 : -1))); }
+  else if (a === 'niks') state.sheet.vals.forEach(v => v.v = 0);
+  else if (a === 'bevestig') {
+    const s = state.sheet, tasks = state.sheetTasks;
+    state.history[s.date] = tasks.map((tk, i) => ({ vak: tk.item.vak, titel: tk.item.titel, gepland: s.vals[i].gepland, gedaan: s.vals[i].v, eenheid: tk.item.eenheid }));
+    tasks.forEach((tk, i) => { tk.item.gedaan += s.vals[i].v; });
+    state.closedThrough = s.date; state.sheet = null; state.day = null;
+    toast('Dag afgesloten. De planning is herberekend.');
+  }
+  else if (a === 'annuleer') {
+    const k = t.dataset.key; const nu = !state.cancelled[k];
+    if (nu) state.cancelled[k] = true; else delete state.cancelled[k];
+    toast(nu ? 'Blok geannuleerd. De planning is herberekend.' : 'Blok hersteld. De planning is herberekend.');
+  }
+  else if (a === 'verleng') { const i = state.items.find(x => x.id === Number(t.dataset.id)); i.deadline = add(TODAY, 7); toast('Nieuwe deadline: ' + lang(i.deadline) + '. De planning is herberekend.'); }
+  else if (a === 'vervalt') { state.items.find(x => x.id === Number(t.dataset.id)).vervallen = true; toast('Item verwijderd uit de planning.'); }
+  else if (a === 'demo') toast('Dit scherm komt in de volgende stap.');
+  render();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.sheet) { state.sheet = null; render(); } });
+render();
+</script>
