@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voorstel: dagoverzicht en voortgang</title>
+<style>
+:root{--beige:#EFE6D6;--beige-deep:#E2D5BD;--ink:#1C1A1F;--soft:#5C5663;--purple:#BCA7E6;--purple-deep:#A28BD3;--purple-soft:#EDE5F8;--purple-text:#5B4590;--font:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#d9d2c4;font-family:var(--font);color:var(--ink);padding:24px}
+h1{font-size:20px;margin:0 0 4px}.lead{color:var(--soft);margin:0 0 24px;max-width:900px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;margin-bottom:36px}
+.col{width:340px}.cap{font-weight:800;font-size:14px;margin:0 0 4px}.sub{font-size:12px;color:var(--soft);margin:0 0 10px;min-height:32px}
+.phone{background:var(--beige);border-radius:26px;border:6px solid #1C1A1F;padding:14px 12px 16px;min-height:560px;position:relative;overflow:hidden}
+.title{font-weight:800;font-size:18px;margin:2px 4px 12px;display:flex;justify-content:space-between;align-items:center}
+.pill{background:var(--purple-soft);color:var(--purple-text);border-radius:99px;font-size:11px;font-weight:800;padding:3px 9px}
+.card{background:#fff;border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+.head{display:flex;align-items:center;gap:10px}
+.ico{width:36px;height:36px;border-radius:11px;background:var(--purple-soft);display:grid;place-items:center;font-size:19px;flex:none}
+.name{font-weight:800;flex:1}.cnt{font-weight:800;font-size:13px;color:var(--purple-text)}
+.bar{height:8px;background:var(--beige);border-radius:9px;overflow:hidden;margin:9px 0 4px}.bar i{display:block;height:100%;background:var(--purple-deep);border-radius:9px}
+.item{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--beige)}
+.item:first-of-type{border-top:0}
+.chk{width:28px;height:28px;border-radius:9px;border:2.5px solid var(--purple-deep);flex:none;display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px}
+.chk.on{background:var(--purple-deep)}
+.chk.half{background:linear-gradient(90deg,var(--purple-deep) 50%,#fff 50%)}
+.it{flex:1;min-width:0}.it b{display:block;font-size:14px}.it span{font-size:12px;color:var(--soft)}
+.it.done b{text-decoration:line-through;color:var(--soft)}
+.n{font-size:12px;font-weight:800;color:var(--purple-text);background:var(--purple-soft);border-radius:9px;padding:4px 8px;white-space:nowrap}
+.chev{color:var(--soft);font-size:14px;width:14px;text-align:center}
+.detail{background:var(--beige);border-radius:12px;padding:10px 12px;margin:2px 0 8px 38px;font-size:12.5px;color:var(--soft)}
+.detail div{display:flex;justify-content:space-between;padding:2px 0}.detail b{color:var(--ink)}
+.step{display:flex;align-items:center;gap:8px}.step button{width:34px;height:34px;border-radius:11px;border:0;background:#fff;font-size:18px;font-weight:800;color:var(--purple-text)}
+.step output{min-width:28px;text-align:center;font-weight:800;font-size:16px}
+.btn{display:block;width:100%;border:0;border-radius:13px;background:var(--purple-deep);color:#fff;font-weight:800;padding:12px;font-size:14px;text-align:center}
+.btn.ghost{background:#fff;color:var(--purple-text)}
+.tabs{position:absolute;left:0;right:0;bottom:0;background:#fff;display:flex;justify-content:space-around;font-size:11px;font-weight:800;padding:9px 0;color:var(--soft)}.tabs .on{color:var(--purple-text)}
+.scrim{position:absolute;inset:0;background:rgba(28,26,31,.4)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:16px 16px 20px}
+.sheet h4{margin:0 0 2px;font-size:16px}.sheet p{margin:0 0 12px;font-size:12px;color:var(--soft)}
+.note{background:#fff8d6;border-radius:12px;padding:10px 12px;font-size:12.5px;max-width:900px;margin-bottom:24px}
+.old{opacity:.55;text-decoration:line-through}
+</style></head><body>
+<h1>Voorstel: dag, afvinken en vakken</h1>
+<p class="lead">Dit zijn alleen ontwerpen, er is nog niets gecodeerd. Tikken in deze pagina doet niets.</p>
+
+<div class="note"><b>Afvinken zo bedoeld:</b> het vinkje naast een item betekent "ik heb vandaag gedaan wat gepland stond" (bijv. 3 opdrachten). Klopt het aantal niet, tik dan op de rij: daar kun je het aantal aanpassen. Een item met 0 gedaan blijft open. De knop "Klaar voor vandaag" verdwijnt. Een dag telt als afgesloten zodra elk item een vinkje heeft, of als de dag voorbij is en je de rest op 0 laat.</div>
+
+<h1 style="font-size:16px">1. Vandaag: per vak de voortgang van die dag</h1>
+<div class="row">
+
+<div class="col"><p class="cap">Nu (ter vergelijking)</p><p class="sub">Per blok veel tekst per taak, en een knop onderaan.</p>
+<div class="phone"><div class="title">Donderdag 11 dec <span class="pill">Vandaag</span></div>
+<div class="card"><b>16:00–16:30 · 30 min</b>
+<div class="item"><div class="ico">🔢</div><div class="it"><b>Rekenen · Hoofdstuk 4</b><span>maken deadline vr 19 dec</span></div><div class="n">3 opdrachten</div></div>
+<div class="item"><div class="ico">✏️</div><div class="it"><b>Taal · Werkblad</b><span>leren deadline ma 22 dec</span></div><div class="n">2 pagina's</div></div></div>
+<div class="btn" style="position:absolute;left:12px;right:12px;bottom:56px">Klaar voor vandaag</div>
+<div class="tabs"><span class="on">Mijn week</span><span>Mijn vakken</span><span>Instellingen</span></div></div></div>
+
+<div class="col"><p class="cap">Voorstel A: kaart per vak, accordion</p><p class="sub">Per vak één kaart met de dagvoortgang. Items krijgen een vinkje. Tik op de rij voor details en bijstellen.</p>
+<div class="phone"><div class="title">Donderdag 11 dec <span class="pill">Vandaag</span></div>
+
+<div class="card"><div class="head"><div class="ico">🔢</div><div class="name">Rekenen</div><div class="cnt">3 van 5 vandaag</div></div>
+<div class="bar"><i style="width:60%"></i></div>
+<div class="item"><div class="chk on">✓</div><div class="it done"><b>Hoofdstuk 4</b><span>3 opdrachten</span></div><div class="chev">›</div></div>
+<div class="item"><div class="chk half"></div><div class="it"><b>Tafels oefenen</b><span>2 opdrachten · 0 gedaan</span></div><div class="chev">⌄</div></div>
+<div class="detail"><div><span>Soort</span><b>Maken</b></div><div><span>Deadline</span><b>vr 19 dec</b></div><div><span>Blok</span><b>16:00–16:30</b></div><div><span>Totaal</span><b>12 van 30</b></div>
+<div class="step" style="margin-top:8px;justify-content:space-between"><span>Vandaag gedaan</span><span class="step"><button>−</button><output>1</output><button>+</button></span></div></div></div>
+
+<div class="card"><div class="head"><div class="ico">✏️</div><div class="name">Taal</div><div class="cnt">0 van 2 vandaag</div></div>
+<div class="bar"><i style="width:0"></i></div>
+<div class="item"><div class="chk"></div><div class="it"><b>Werkblad</b><span>2 pagina's · leren</span></div><div class="chev">›</div></div></div>
+
+<div class="tabs"><span class="on">Mijn week</span><span>Mijn vakken</span><span>Instellingen</span></div></div></div>
+
+<div class="col"><p class="cap">Voorstel B: popup bij tikken</p><p class="sub">Zelfde lijst, maar tikken op een rij opent hetzelfde scherm als "Voortgang" in Mijn vakken.</p>
+<div class="phone"><div class="title">Donderdag 11 dec <span class="pill">Vandaag</span></div>
+<div class="card"><div class="head"><div class="ico">🔢</div><div class="name">Rekenen</div><div class="cnt">3 van 5 vandaag</div></div>
+<div class="bar"><i style="width:60%"></i></div>
+<div class="item"><div class="chk on">✓</div><div class="it done"><b>Hoofdstuk 4</b><span>3 opdrachten</span></div><div class="chev">›</div></div>
+<div class="item"><div class="chk"></div><div class="it"><b>Tafels oefenen</b><span>2 opdrachten</span></div><div class="chev">›</div></div></div>
+<div class="card"><div class="head"><div class="ico">✏️</div><div class="name">Taal</div><div class="cnt">0 van 2 vandaag</div></div><div class="bar"><i style="width:0"></i></div></div>
+<div class="scrim"></div>
+<div class="sheet"><h4>🔢 Tafels oefenen</h4><p>Maken · deadline vr 19 dec · blok 16:00–16:30</p>
+<div class="card" style="background:var(--beige);display:flex;justify-content:space-between;align-items:center;margin:0 0 10px"><div><b>Vandaag gedaan</b><br><span style="font-size:12px;color:var(--soft)">gepland: 2 opdrachten</span></div><div class="step"><button>−</button><output>1</output><button>+</button></div></div>
+<p>Totaal: 12 van 30 opdrachten</p>
+<div class="btn">Opslaan</div></div></div></div>
+</div>
+
+<h1 style="font-size:16px">2. Mijn vakken: alleen voortgang per item</h1>
+<div class="row">
+<div class="col"><p class="cap">Nu</p><p class="sub">Totaalcijfer en gesegmenteerde balk per vak.</p>
+<div class="phone"><div class="title">Mijn vakken</div>
+<div class="card"><div class="head"><div class="ico">🔢</div><div class="name">Rekenen</div><div class="cnt old">14/30</div></div>
+<div class="bar old"><i style="width:45%"></i></div>
+<div class="item"><div class="it"><b>Hoofdstuk 4</b><span>Deadline vr 19 dec</span></div><div class="n">8 van 20</div></div></div>
+<div class="tabs"><span>Mijn week</span><span class="on">Mijn vakken</span><span>Instellingen</span></div></div></div>
+
+<div class="col"><p class="cap">Voorstel</p><p class="sub">Totaalcijfer en vak-balk weg. Elk item houdt een eigen balk. Knop "Voortgang" blijft, voor ook buiten de dag om bijwerken.</p>
+<div class="phone"><div class="title">Mijn vakken</div>
+<div class="card"><div class="head"><div class="ico">🔢</div><div class="name">Rekenen</div></div>
+<div class="item" style="display:block"><div style="display:flex;justify-content:space-between"><b style="font-size:14px">Hoofdstuk 4</b><span class="n">8 van 20</span></div><div class="bar"><i style="width:40%"></i></div><span style="font-size:12px;color:var(--soft)">Maken · deadline vr 19 dec</span>
+<div style="display:flex;gap:8px;margin-top:8px"><div class="btn" style="padding:8px">Voortgang</div><div class="btn ghost" style="padding:8px">Bewerken</div></div></div>
+<div class="item" style="display:block"><div style="display:flex;justify-content:space-between"><b style="font-size:14px">Tafels oefenen</b><span class="n">12 van 30</span></div><div class="bar"><i style="width:40%"></i></div><span style="font-size:12px;color:var(--soft)">Maken · deadline vr 9 jan</span></div></div>
+<div class="tabs"><span>Mijn week</span><span class="on">Mijn vakken</span><span>Instellingen</span></div></div></div>
+</div>
+
+<div class="note"><b>Wat verdwijnt uit het blok in het dagoverzicht:</b> soort (leren/maken), deadline, blok-tijd, "herhalen/inhalen" en het totaal gaan naar de details van het item. In de rij blijft alleen: vinkje, naam, aantal van vandaag. Bij het weekoverzicht verandert niets. Het annuleren van een blok verhuist naar een klein "…"-menu bovenaan de dag (nog uit te werken).</div>
+</body></html>

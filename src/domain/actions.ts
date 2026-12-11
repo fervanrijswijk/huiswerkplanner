@@ -1,6 +1,6 @@
 import { addDays } from './dates'
 import type { AppData, ExtraBlock, HistoryEntry, HomeworkItem, RecurringBlock, Subject } from './types'
-import { plan, remaining, buildBlocks } from './planner'
+import { plan, remaining, buildBlocks, revertOpenDays } from './planner'
 
 const uid = () => (globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random().toString(16).slice(2)}`)
 
@@ -44,6 +44,12 @@ export const updateItem = (data: AppData, id: string, patch: Partial<NewItem>): 
   }),
 })
 
+/** Zet het aantal gedane eenheden van een item direct (los van een dag afsluiten). */
+export const setItemDone = (data: AppData, id: string, done: number): AppData => ({
+  ...data,
+  items: data.items.map((i) => (i.id === id ? { ...i, done: Math.max(0, Math.min(i.total, Math.round(done))) } : i)),
+})
+
 export const dismissItem = (data: AppData, id: string): AppData => ({
   ...data,
   items: data.items.map((i) => (i.id === id ? { ...i, dismissed: true } : i)),
@@ -51,42 +57,51 @@ export const dismissItem = (data: AppData, id: string): AppData => ({
 
 export const deleteItem = (data: AppData, id: string): AppData => ({ ...data, items: data.items.filter((i) => i.id !== id) })
 
-/* ---------- dag invullen ---------- */
-export interface DayEntry {
-  itemId: string
-  planned: number
-  done: number
+/* ---------- afvinken per item ---------- */
+/**
+ * Registreert hoeveel van een item er op een dag is gedaan (los van andere items). Overschrijft een
+ * eerdere registratie van dezelfde dag. De voortgang van het item wordt direct bijgewerkt.
+ */
+export function markItem(data: AppData, date: string, itemId: string, planned: number, done: number): AppData {
+  const item = data.items.find((i) => i.id === itemId)
+  if (!item) return data
+  const day = data.history[date] ?? []
+  const prev = day.find((e) => e.itemId === itemId)?.done ?? 0
+  const doneNow = Math.max(0, Math.min(Math.round(done), remaining(item) + prev))
+  const entry: HistoryEntry = { itemId, subjectId: item.subjectId, title: item.title, unit: item.unit, planned, done: doneNow }
+  return {
+    ...data,
+    items: data.items.map((i) => (i.id === itemId ? { ...i, done: i.done - prev + doneNow } : i)),
+    history: { ...data.history, [date]: [...day.filter((e) => e.itemId !== itemId), entry] },
+  }
+}
+
+/** Haalt het vinkje van een item op een dag weg en zet de voortgang terug. */
+export function unmarkItem(data: AppData, date: string, itemId: string): AppData {
+  const prev = (data.history[date] ?? []).find((e) => e.itemId === itemId)
+  if (!prev) return data
+  return {
+    ...data,
+    items: data.items.map((i) => (i.id === itemId ? { ...i, done: Math.max(0, i.done - prev.done) } : i)),
+    history: { ...data.history, [date]: data.history[date].filter((e) => e.itemId !== itemId) },
+  }
 }
 
 /**
- * Registreert de voortgang van een dag. De planning start daarna de dag erna,
- * dus de volgende `plan()` is automatisch de herberekening.
+ * Sluit voorbije dagen af waarvan elk gepland item is afgevinkt (ook met 0). Een dag waarop iets
+ * nog niet is ingevuld, blijft open; de app neemt nooit aan dat iets af is.
  */
-export function closeDay(data: AppData, date: string, entries: DayEntry[]): AppData {
-  const history: HistoryEntry[] = []
-  const items = data.items.map((item) => {
-    const mine = entries.filter((e) => e.itemId === item.id)
-    if (mine.length === 0) return item
-    const doneToday = Math.min(
-      remaining(item),
-      mine.reduce((s, e) => s + Math.max(0, e.done), 0),
-    )
-    history.push({
-      itemId: item.id,
-      subjectId: item.subjectId,
-      title: item.title,
-      unit: item.unit,
-      planned: mine.reduce((s, e) => s + e.planned, 0),
-      done: doneToday,
-    })
-    return { ...item, done: item.done + doneToday }
-  })
-  return {
-    ...data,
-    items,
-    history: { ...data.history, [date]: history },
-    closedThrough: date > data.closedThrough ? date : data.closedThrough,
+export function settleDays(data: AppData, today: string): AppData {
+  const { assignments } = plan(revertOpenDays(data), today)
+  let closedThrough = data.closedThrough
+  for (let d = addDays(closedThrough, 1); d < today; d = addDays(d, 1)) {
+    const ids = new Set<string>()
+    for (const b of buildBlocks(data, d, d)) for (const a of assignments[b.key] ?? []) ids.add(a.itemId)
+    const marked = new Set((data.history[d] ?? []).map((e) => e.itemId))
+    if ([...ids].some((id) => !marked.has(id))) break
+    closedThrough = d
   }
+  return closedThrough > data.closedThrough ? { ...data, closedThrough } : data
 }
 
 /* ---------- blokken ---------- */
@@ -136,7 +151,7 @@ export function parseBackup(text: string): AppData {
 export function advanceIdleDays(data: AppData, today: string): AppData {
   const yesterday = addDays(today, -1)
   if (data.closedThrough >= yesterday) return data
-  const { assignments } = plan(data, today)
+  const { assignments } = plan(revertOpenDays(data), today)
   const from = addDays(data.closedThrough, 1)
   const firstBusy = buildBlocks(data, from, yesterday).find((b) => !b.cancelled && assignments[b.key]?.length)
   const target = firstBusy ? addDays(firstBusy.date, -1) : yesterday

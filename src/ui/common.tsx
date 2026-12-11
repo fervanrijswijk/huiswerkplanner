@@ -4,11 +4,11 @@ import { dayNameShort, dayNumber, monthShort, shortLabel } from '../domain/dates
 import { isOverdue } from '../domain/planner'
 
 export type SheetState =
-  | { kind: 'close'; date: string }
   | { kind: 'item'; itemId?: string }
+  | { kind: 'progress'; itemId: string; date?: string }
   | { kind: 'subject'; subjectId?: string }
   | { kind: 'recurring' }
-  | { kind: 'extra' }
+  | { kind: 'extra'; date?: string }
   | { kind: 'restore' }
   | null
 
@@ -20,12 +20,10 @@ export interface Ctx {
   replace: (d: AppData) => void
   openSheet: (s: SheetState) => void
   closeSheet: () => void
-  /** Sluit het invulscherm en gaat terug naar de week. */
-  finishDay: () => void
   anchor: string
   setAnchor: (d: string) => void
   goDay: (date: string | null) => void
-  goView: (v: 'week' | 'vakken' | 'instellingen') => void
+  goView: (v: 'home' | 'week' | 'vakken' | 'instellingen') => void
   toast: (msg: string) => void
 }
 
@@ -74,7 +72,10 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   return (
     <div className="scrim" onClick={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <h2>{title}</h2>
+        <div className="sheet-head">
+          <h2>{title}</h2>
+          <button className="sheet-x" aria-label="Sluiten" onClick={onClose}>✕</button>
+        </div>
         {children}
       </div>
     </div>

@@ -16,7 +16,7 @@ export function useDayInfo() {
 }
 
 export function WeekView() {
-  const { data, today, plan, goDay, goView, openSheet, anchor, setAnchor } = useCtx()
+  const { data, today, plan, goDay, goView, anchor, setAnchor } = useCtx()
   const dayInfo = useDayInfo()
   const ws = weekStart(anchor)
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(ws, i))
@@ -45,8 +45,8 @@ export function WeekView() {
       ))}
       {unclosed && (
         <div className="banner open">
-          <span>Je hebt {longLabel(unclosed)} nog niet ingevuld.</span>
-          <button className="btn small" onClick={() => openSheet({ kind: 'close', date: unclosed })}>Nu invullen</button>
+          <span>Je hebt {longLabel(unclosed)} nog niet afgevinkt.</span>
+          <button className="btn small" onClick={() => goDay(unclosed)}>Nu afvinken</button>
         </div>
       )}
       {noBlocks && (
@@ -58,7 +58,7 @@ export function WeekView() {
       {!noBlocks && visibleItems.length === 0 && (
         <div className="card empty">
           <div className="big">🎒</div>
-          <p className="muted">Nog geen huiswerk. Tik op “+ Huiswerk” om te beginnen.</p>
+          <p className="muted">Nog geen huiswerk. Ga naar Huiswerk om iets toe te voegen.</p>
         </div>
       )}
 
@@ -89,7 +89,7 @@ export function WeekView() {
                   {dayNameShort(d)}
                   <span>{dayNumber(d)} {monthShort(d)}</span>
                 </div>
-                {isToday ? <span className="pill">Vandaag</span> : needsFill(d) ? <span className="pill todo">Nog invullen</span> : null}
+                {isToday ? <span className="pill">Vandaag</span> : needsFill(d) ? <span className="pill todo">Nog afvinken</span> : null}
               </div>
               {info.closed ? (
                 info.history && info.history.length > 0 ? (
@@ -127,7 +127,6 @@ export function WeekView() {
           )
         })}
       </div>
-      <button className="fab" onClick={() => openSheet({ kind: 'item' })}>+ Huiswerk</button>
     </>
   )
 }

@@ -1,13 +1,12 @@
 import { useRef } from 'react'
-import { addMinutes, dayNameOf, longLabel, shortLabel } from '../domain/dates'
-import { canDeleteSubject, deleteSubject, parseBackup, removeExtraBlock, removeRecurringBlock, toggleCancelled } from '../domain/actions'
+import { addMinutes, dayNameOf, longLabel } from '../domain/dates'
+import { canDeleteSubject, deleteSubject, parseBackup, removeRecurringBlock, toggleCancelled } from '../domain/actions'
 import { useCtx } from './common'
 
 export function SettingsView() {
   const { data, today, update, replace, openSheet, toast } = useCtx()
   const fileRef = useRef<HTMLInputElement>(null)
   const schedule = [...data.schedule].sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start))
-  const extra = data.extraBlocks.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
   const cancelled = data.cancelled.filter((k) => k.slice(0, 10) >= today).sort()
 
   function exportBackup() {
@@ -42,19 +41,20 @@ export function SettingsView() {
               {data.subjects.map((s) => (
                 <div className="row" key={s.id}>
                   <span><span style={{ fontSize: 24 }}>{s.icon}</span> <b>{s.name}</b></span>
-                  <span className="item-actions">
-                    <button className="btn ghost small" onClick={() => openSheet({ kind: 'subject', subjectId: s.id })}>Bewerken</button>
+                  <span className="icon-actions">
+                    <button className="icon-btn" aria-label={`${s.name} bewerken`} title="Bewerken" onClick={() => openSheet({ kind: 'subject', subjectId: s.id })}>✏️</button>
                     <button
-                      className="btn ghost small"
+                      className="icon-btn"
+                      aria-label={`${s.name} verwijderen`}
+                      title={canDeleteSubject(data, s.id) ? 'Verwijderen' : 'Dit vak heeft nog huiswerk'}
                       disabled={!canDeleteSubject(data, s.id)}
-                      title={canDeleteSubject(data, s.id) ? '' : 'Dit vak heeft nog huiswerk'}
                       onClick={() => { update((d) => deleteSubject(d, s.id)); toast('Vak verwijderd.') }}
-                    >Verwijderen</button>
+                    >🗑️</button>
                   </span>
                 </div>
               ))}
             </div>
-            <div style={{ marginTop: 12 }}>
+            <div className="add-row">
               <button className="btn small" onClick={() => openSheet({ kind: 'subject' })}>+ Vak toevoegen</button>
             </div>
           </div>
@@ -67,29 +67,16 @@ export function SettingsView() {
               {schedule.length === 0 && <p className="muted">Nog geen tijdsblokken. Voeg je vaste huiswerktijden toe.</p>}
               {schedule.map((r) => (
                 <div className="row" key={r.id}>
-                  <span><b>{dayNameOf(r.weekday)}</b> {r.start}–{addMinutes(r.start, r.minutes)} · {r.minutes} min · elke week</span>
-                  <button className="btn ghost small" onClick={() => { update((d) => removeRecurringBlock(d, r.id)); toast('Tijdsblok verwijderd.') }}>Verwijderen</button>
+                  <span>
+                    <b>{dayNameOf(r.weekday)}</b> {r.start}–{addMinutes(r.start, r.minutes)} · {r.minutes} min
+                    <small className="muted block-sub">elke week</small>
+                  </span>
+                  <button className="icon-btn" aria-label={`${dayNameOf(r.weekday)} ${r.start} verwijderen`} title="Verwijderen" onClick={() => { update((d) => removeRecurringBlock(d, r.id)); toast('Tijdsblok verwijderd.') }}>🗑️</button>
                 </div>
               ))}
             </div>
-            <div style={{ marginTop: 12 }}>
+            <div className="add-row">
               <button className="btn small" onClick={() => openSheet({ kind: 'recurring' })}>+ Tijdsblok</button>
-            </div>
-          </div>
-
-          <div className="card">
-            <h3>Extra blokken</h3>
-            <div style={{ marginTop: 6 }}>
-              {extra.length === 0 && <p className="muted">Geen. Voeg een extra blok toe voor één dag.</p>}
-              {extra.map((e) => (
-                <div className="row" key={e.id}>
-                  <span><b>{shortLabel(e.date)}</b> {e.start}–{addMinutes(e.start, e.minutes)}</span>
-                  <button className="btn ghost small" onClick={() => update((d) => removeExtraBlock(d, e.id))}>Verwijderen</button>
-                </div>
-              ))}
-            </div>
-            <div style={{ marginTop: 12 }}>
-              <button className="btn small" onClick={() => openSheet({ kind: 'extra' })}>+ Extra blok</button>
             </div>
           </div>
 

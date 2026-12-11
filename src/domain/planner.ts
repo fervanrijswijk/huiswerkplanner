@@ -86,6 +86,35 @@ export function plan(data: AppData, today: string): Plan {
   return { assignments, warnings }
 }
 
+/**
+ * De stand van het huiswerk aan het begin van de eerste open dag: voortgang die op open dagen
+ * (na closedThrough) is afgevinkt, wordt er weer afgehaald. Zo blijft de planning van vandaag stabiel
+ * terwijl het kind afvinkt.
+ */
+export function revertOpenDays(data: AppData): AppData {
+  const undo = new Map<string, number>()
+  for (const [date, entries] of Object.entries(data.history)) {
+    if (date <= data.closedThrough) continue
+    for (const e of entries) undo.set(e.itemId, (undo.get(e.itemId) ?? 0) + e.done)
+  }
+  if (undo.size === 0) return data
+  return { ...data, items: data.items.map((i) => (undo.has(i.id) ? { ...i, done: Math.max(0, i.done - undo.get(i.id)!) } : i)) }
+}
+
+/**
+ * Planning zoals de app die toont: open dagen (t/m vandaag) staan vast en zijn gebaseerd op de stand
+ * vóór het afvinken. Dagen daarna worden direct herberekend met de voortgang van nu.
+ */
+export function planWithToday(data: AppData, today: string): Plan {
+  const horizon = data.closedThrough > today ? data.closedThrough : today
+  const open = plan(revertOpenDays(data), today)
+  const future = plan({ ...data, closedThrough: horizon }, today)
+  const assignments: Record<string, Assignment[]> = {}
+  for (const [key, list] of Object.entries(open.assignments)) if (key.slice(0, 10) <= horizon) assignments[key] = list
+  for (const [key, list] of Object.entries(future.assignments)) assignments[key] = list
+  return { assignments, warnings: future.warnings }
+}
+
 /** Kiest per week `perWeek` blokken, gelijkmatig gespreid. Het laatste blok vóór de toets telt altijd mee. */
 function pickSessions(blocks: Block[], perWeek: number): Block[] {
   const byWeek = new Map<string, Block[]>()

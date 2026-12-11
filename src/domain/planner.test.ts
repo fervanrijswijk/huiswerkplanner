@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { advanceIdleDays, closeDay, createInitialData, addItem, toggleCancelled } from './actions'
-import { buildBlocks, plan, isOverdue, isVisible, blockKey } from './planner'
+import { advanceIdleDays, createInitialData, addItem, markItem, settleDays, toggleCancelled, unmarkItem } from './actions'
+import { buildBlocks, plan, planWithToday, isOverdue, isVisible, blockKey } from './planner'
 import type { AppData, HomeworkItem } from './types'
 
 const TODAY = '2026-11-17' // dinsdag
@@ -123,35 +123,49 @@ describe('achterstand', () => {
   })
 })
 
-describe('closeDay', () => {
-  it('registreert voortgang, schuift closedThrough op en herberekent', () => {
+describe('markItem', () => {
+  it('registreert voortgang per item en houdt de planning van vandaag stabiel', () => {
     let d = withItem(base(), { total: 10, deadline: '2026-11-20' })
     const id = d.items[0].id
-    const before = plan(d, TODAY)
+    const before = planWithToday(d, TODAY)
     const planned = sum(before.assignments['2026-11-17T16:00'])
-    d = closeDay(d, TODAY, [{ itemId: id, planned, done: 2 }])
+    d = markItem(d, TODAY, id, planned, 2)
     expect(d.items[0].done).toBe(2)
-    expect(d.closedThrough).toBe(TODAY)
+    expect(d.closedThrough).toBe('2026-11-16')
     expect(d.history[TODAY][0]).toMatchObject({ planned, done: 2 })
-    const after = plan(d, TODAY)
-    expect(Object.keys(after.assignments)).toEqual(['2026-11-19T16:00'])
+    const after = planWithToday(d, TODAY)
+    expect(sum(after.assignments['2026-11-17T16:00'])).toBe(planned)
     expect(sum(after.assignments['2026-11-19T16:00'])).toBe(8)
   })
 
-  it('accepteert 0 gedaan en begrenst op wat er nog open staat', () => {
+  it('overschrijft een eerdere registratie en begrenst op wat er open staat', () => {
     let d = withItem(base(), { total: 3, deadline: '2026-11-20' })
     const id = d.items[0].id
-    d = closeDay(d, '2026-11-17', [{ itemId: id, planned: 2, done: 0 }])
-    expect(d.items[0].done).toBe(0)
-    d = closeDay(d, '2026-11-19', [{ itemId: id, planned: 3, done: 99 }])
+    d = markItem(d, TODAY, id, 2, 2)
+    d = markItem(d, TODAY, id, 2, 99)
     expect(d.items[0].done).toBe(3)
+    d = markItem(d, TODAY, id, 2, 0)
+    expect(d.items[0].done).toBe(0)
   })
 
-  it('schuift closedThrough nooit terug', () => {
-    let d = base()
-    d = closeDay(d, '2026-11-20', [])
-    d = closeDay(d, '2026-11-18', [])
-    expect(d.closedThrough).toBe('2026-11-20')
+  it('unmarkItem haalt het vinkje weg', () => {
+    let d = withItem(base(), { total: 5, deadline: '2026-11-20' })
+    const id = d.items[0].id
+    d = markItem(d, TODAY, id, 2, 2)
+    d = unmarkItem(d, TODAY, id)
+    expect(d.items[0].done).toBe(0)
+    expect(d.history[TODAY]).toEqual([])
+  })
+})
+
+describe('settleDays', () => {
+  it('sluit een voorbije dag pas af als elk item is afgevinkt', () => {
+    let d = withItem(base(), { total: 10, deadline: '2026-11-20' })
+    const id = d.items[0].id
+    const tomorrow = '2026-11-18'
+    expect(settleDays(d, tomorrow).closedThrough).toBe('2026-11-16')
+    d = markItem(d, TODAY, id, 3, 0)
+    expect(settleDays(d, tomorrow).closedThrough).toBe(TODAY)
   })
 })
 

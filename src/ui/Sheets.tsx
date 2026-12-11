@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { addDays } from '../domain/dates'
-import { addExtraBlock, addItem, addRecurringBlock, addSubject, advanceIdleDays, closeDay, updateItem, updateSubject, type DayEntry } from '../domain/actions'
-import { remaining } from '../domain/planner'
+import { addExtraBlock, addItem, addRecurringBlock, addSubject, advanceIdleDays, dismissItem, markItem, setItemDone, updateItem, updateSubject } from '../domain/actions'
+import { isOverdue, remaining } from '../domain/planner'
 import { WEEKDAY_NAMES, longLabel } from '../domain/dates'
 import type { HomeworkItem, ItemType } from '../domain/types'
-import { Sheet, subjectOf, useCtx } from './common'
+import { Sheet, itemTitle, subjectOf, useCtx } from './common'
 import { useDayInfo } from './WeekView'
 
 const Field = ({ label, children, htmlFor }: { label: string; children: ReactNode; htmlFor?: string }) => (
@@ -14,50 +14,55 @@ const Field = ({ label, children, htmlFor }: { label: string; children: ReactNod
   </div>
 )
 
-/* ---------- voortgang invullen ---------- */
-export function CloseSheet({ date }: { date: string }) {
-  const { data, update, closeSheet, finishDay, toast } = useCtx()
-  const info = useDayInfo()(date)
-  const merged = new Map<string, number>()
-  for (const t of info.tasks) merged.set(t.a.itemId, (merged.get(t.a.itemId) ?? 0) + t.a.units)
-  const rows = [...merged].map(([itemId, planned]) => ({ itemId, planned, item: data.items.find((i) => i.id === itemId)! })).filter((r) => r.item)
-  const [vals, setVals] = useState<Record<string, number>>(() => Object.fromEntries(rows.map((r) => [r.itemId, r.planned])))
+/* ---------- voortgang van één item (dag en Mijn huiswerk) ---------- */
+export function ProgressSheet({ itemId, date }: { itemId: string; date?: string }) {
+  const { data, today, update, openSheet, closeSheet, toast } = useCtx()
+  const info = useDayInfo()(date ?? today)
+  const item = data.items.find((i) => i.id === itemId)
+  const entry = date ? data.history[date]?.find((e) => e.itemId === itemId) : undefined
+  const planned = info.tasks.filter((t) => t.a.itemId === itemId).reduce((n, t) => n + t.a.units, 0)
+  const [val, setVal] = useState(date ? (entry?.done ?? planned) : (item?.done ?? 0))
+  if (!item) return null
+  const s = subjectOf(data, item.subjectId)
+  const max = date ? remaining(item) + (entry?.done ?? 0) : item.total
+  const set = (v: number) => setVal(Math.max(0, Math.min(max, v)))
 
-  const set = (id: string, v: number, max: number) => setVals((s) => ({ ...s, [id]: Math.max(0, Math.min(max, v)) }))
-
-  function confirm() {
-    const entries: DayEntry[] = rows.map((r) => ({ itemId: r.itemId, planned: r.planned, done: vals[r.itemId] ?? 0 }))
-    update((d) => closeDay(d, date, entries))
-    finishDay()
-    toast('Opgeslagen. De planning is herberekend.')
+  function save() {
+    if (date) update((d) => markItem(d, date, itemId, planned, val))
+    else update((d) => setItemDone(d, itemId, val))
+    closeSheet()
+    toast('Opgeslagen.')
   }
 
   return (
-    <Sheet title={`Hoe ging het op ${longLabel(date)}?`} onClose={closeSheet}>
-      <div className="muted">Vul in hoeveel je hebt gedaan. 0 mag ook.</div>
-      {rows.map((r) => {
-        const s = subjectOf(data, r.item.subjectId)
-        const max = remaining(r.item)
-        return (
-          <div className="task" key={r.itemId}>
-            <div className="subj-ico">{s.icon}</div>
-            <div className="task-body">
-              <div className="task-title">{s.name}</div>
-              <div className="task-sub">gepland: {r.planned} {r.item.unit}</div>
-            </div>
-            <div className="step">
-              <button aria-label="Minder" onClick={() => set(r.itemId, (vals[r.itemId] ?? 0) - 1, max)}>−</button>
-              <output>{vals[r.itemId] ?? 0}</output>
-              <button aria-label="Meer" onClick={() => set(r.itemId, (vals[r.itemId] ?? 0) + 1, max)}>+</button>
-            </div>
-          </div>
-        )
-      })}
-      <div className="sheet-actions">
-        <button className="btn ghost" onClick={() => setVals(Object.fromEntries(rows.map((r) => [r.itemId, 0])))}>Niks gedaan</button>
-        <button className="btn" onClick={confirm}>Opslaan</button>
+    <Sheet title={`${s.icon} ${itemTitle(item, s)}`} onClose={closeSheet}>
+      <div className="muted">
+        {item.type === 'leren' ? 'Leren, toets' : 'Maken, deadline'} {longLabel(item.deadline)}
       </div>
-      <button className="btn ghost small" onClick={() => closeSheet()}>Annuleren</button>
+      <div className="task">
+        <div className="task-body">
+          <div className="task-title">{date ? 'Vandaag gedaan' : 'Totaal af'}</div>
+          <div className="task-sub">{date ? `doel: ${planned} ${item.unit}` : `van ${item.total} ${item.unit}`}</div>
+        </div>
+        <div className="step">
+          <button aria-label="Minder" onClick={() => set(val - 1)}>−</button>
+          <output>{date ? `${val}/${planned}` : val}</output>
+          <button aria-label="Meer" onClick={() => set(val + 1)}>+</button>
+        </div>
+      </div>
+      {date && <div className="muted">Totaal: {item.done} van {item.total} {item.unit}</div>}
+      <div className="sheet-actions">
+        {!date && <button className="btn ghost" onClick={() => set(item.total)}>Alles af</button>}
+        <button className="btn" onClick={save}>Opslaan</button>
+      </div>
+      {!date && (
+        <div className="sheet-actions">
+          <button className="btn ghost small" onClick={() => openSheet({ kind: 'item', itemId })}>Bewerken</button>
+          {isOverdue(item, today) && (
+            <button className="btn ghost small" onClick={() => { update((d) => dismissItem(d, itemId)); closeSheet(); toast('Item verwijderd uit de planning.') }}>Niet meer nodig</button>
+          )}
+        </div>
+      )}
     </Sheet>
   )
 }
@@ -199,9 +204,9 @@ export function RecurringSheet() {
   )
 }
 
-export function ExtraSheet() {
+export function ExtraSheet({ date: initial }: { date?: string }) {
   const { today, update, closeSheet, toast } = useCtx()
-  const [date, setDate] = useState(today)
+  const [date, setDate] = useState(initial && initial >= today ? initial : today)
   const [start, setStart] = useState('16:00')
   const [minutes, setMinutes] = useState('45')
   const [error, setError] = useState('')
